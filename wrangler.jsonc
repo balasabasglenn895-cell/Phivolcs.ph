@@ -1,0 +1,9 @@
+{
+  "name":"phivolcs-minute-watch",
+  "main":"worker.mjs",
+  "compatibility_date":"2026-01-01",
+  "assets":{"directory":"./public"},
+  "triggers":{"crons":["* * * * *"]},
+  "durable_objects":{"bindings":[{"name":"REPORTS","class_name":"Reports"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["Reports"]}]
+}
