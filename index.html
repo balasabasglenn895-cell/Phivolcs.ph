@@ -1,0 +1,57 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Philippine Earthquake Watch</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#eff4f7;color:#102d42;font:15px/1.5 system-ui}main,header{width:min(1050px,93%);margin:auto}header,.row,section{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding:22px 0}header b{display:flex;align-items:center;gap:10px;font-size:18px}svg{background:#063e4b;border-radius:12px}a{color:#006866;font-weight:650;text-decoration:none}a:hover{text-decoration:underline}button,input,select{font:inherit;border:1px solid #d2dfe6;background:white;border-radius:10px;padding:10px 14px;color:inherit;min-width:0}button,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#e1f6f3}aside{background:#fff0ce;color:#79480c;border-radius:12px;padding:10px 14px;font-size:13px}aside.ok{background:#d4f6ed;color:#075849}section{margin:16px 0;padding:32px;border-radius:20px;color:white;background:radial-gradient(ellipse at top right,#145b67,transparent 70%),#09283e}small{font-weight:700;letter-spacing:1.6px;color:#78e9ce}h1{line-height:1.22;font-size:clamp(22px,3vw,34px);margin:10px 0}section a{color:#86f1d6}#mag{font-weight:750;font-size:clamp(54px,8vw,90px);white-space:nowrap;line-height:1.2;color:#ffd18a}h2{font-size:20px;margin:0}.filters{margin:24px 0 14px;flex-wrap:wrap}.filters input{flex:1}article{background:white;border-radius:15px;overflow:hidden}article button{width:100%;display:grid;text-align:left;align-items:center;grid-template-columns:70px 170px 1fr 88px;gap:12px;border:none;border-bottom:1px solid #e7edf1;border-radius:0;padding:17px}strong{color:#066862;font-size:18px}time,span,footer{color:#506779;font-size:13px}footer{padding:20px 0 40px}#details{color:#cee1ed;margin:14px 0}#more{display:block;margin:14px auto}#more[hidden]{display:none}@media(max-width:660px){header b{font-size:15px}header a{font-size:13px}section{align-items:start;flex-direction:column-reverse;padding:20px;gap:4px}.filters h2{width:100%}article button{grid-template-columns:55px 1fr auto;gap:5px;font-size:14px}article b{grid-column:2/4;grid-row:2}strong{grid-row:1/3}aside{gap:6px!important}input,select{padding:10px 7px;font-size:14px}}
+</style>
+<header><b><svg width="40" height="40" viewBox="0 0 40 40"><path stroke="#72f1cf" stroke-width="2.2" fill="none" d="M4 21H11L15 14L19 31L23 8L27 21H36"/></svg>Earthquake Watch</b><a href="https://earthquake.phivolcs.dost.gov.ph/" target="_blank" rel="noopener">PHIVOLCS ↗</a></header>
+<main><aside class=row><div id=status role=status></div><button id=refresh>Refresh</button></aside>
+<section id=hero><div><small id=label></small><h1 id=place></h1><div id=when></div><div id=details></div><a id=link target="_blank" rel=noopener>View bulletin & intensities ↗</a></div><div id=mag></div></section>
+<div class="row filters"><h2 id=count>Earthquakes</h2><input type=search id=search placeholder="Search city or province" aria-label="Search locations"><select id=min aria-label="Minimum magnitude"><option value="1">M 1.0+</option><option value="2">M 2.0+</option><option value="3">M 3.0+</option><option value="4">M 4.0+</option><option value="5">M 5.0+</option></select></div>
+<article id=list></article><button id=more>Show more</button>
+<footer>Philippine time (UTC+8) · Checks every minute while open. Select a report to see its coordinates and bulletin. This independent viewer uses only <a href="https://earthquake.phivolcs.dost.gov.ph/">DOST-PHIVOLCS</a> earthquake information. Check official advisories for safety decisions.</footer></main>
+<script>
+const $=id=>document.getElementById(id),source='https://earthquake.phivolcs.dost.gov.ph/';
+let data=[
+['101730',10.43,123.21,2,2.7,'005 km N 14° W of City Of Canlaon (Negros Oriental)'],
+['100904',12.79,123.09,5,1.9,'021 km S 53° W of Claveria (Masbate)'],
+['094509',5.53,126.14,72,2.4,'069 km S 52° E of Jose Abad Santos (Davao Occidental)'],
+['093429',9.59,126.14,33,1.7,'019 km S 82° E of Socorro (Surigao Del Norte)'],
+['091324',9.64,126.13,33,1.5,'015 km S 33° E of Dapa (Surigao Del Norte)'],
+['075533',12.14,124.51,29,2.1,'012 km N 49° W of City Of Calbayog (Samar)'],
+['074506',9.75,126.26,32,1.3,'012 km S 73° E of General Luna (Surigao Del Norte)'],
+['072735',13.21,123.99,18,1.8,'015 km N 82° W of Rapu-rapu (Albay)'],
+['072447',7.35,126.67,18,1.7,'012 km N 78° E of Caraga (Davao Oriental)']
+].map(([t,a,b,d,m,p])=>['01 January 2027 - 0'+(+t.slice(0,2)-4)+':'+t.slice(2,4)+' PM',a,b,d,m,p,source+'2027_Earthquake_Information/January/2027_0101_'+t+'_B1.html']);
+let selected='',limit=30,last='',busy=false;
+function parse(html){
+const doc=new DOMParser().parseFromString(html,'text/html'),out=[],seen=new Set;
+for(const row of doc.querySelectorAll('tr')){
+if(row.cells.length!==6)continue;
+const anchor=row.cells[0].querySelector('a[href]');if(!anchor)continue;
+let url;try{url=new URL(anchor.getAttribute('href').trim(),source)}catch{continue}
+url.protocol='https:';if(url.origin!==new URL(source).origin||seen.has(url.href))continue;
+const [t,a,b,d,m,p]=Array.from(row.cells,c=>c.textContent.replace(/\s+/g,' ').trim());
+if(!/\d{4}.*\d:\d/.test(t)||!p||![a,b,d,m].every(v=>v&&Number.isFinite(+v)))continue;
+out.push([t,+a,+b,+d,+m,p,url.href]);seen.add(url.href)}
+if(!out.length)throw Error();return out}
+function render(){
+let rows=data.filter(r=>r[4]>=+$('min').value&&r[5].toLowerCase().includes($('search').value.trim().toLowerCase()));
+$('count').textContent='Reports ('+rows.length+')';$('list').replaceChildren();$('hero').style.display=rows.length?'flex':'none';$('more').hidden=rows.length<=limit;
+if(!rows.length){$('list').textContent='No matches in the loaded reports.';return}
+let r=rows.find(x=>x[6]===selected)||rows[0];
+$('label').textContent=(r===rows[0]?'LATEST MATCH':'SELECTED REPORT')+(last?'':' · SNAPSHOT');
+$('place').textContent=r[5];$('when').textContent=r[0]+' PHT';$('details').textContent='Depth '+r[3]+' km  •  '+r[1].toFixed(2)+'°N, '+r[2].toFixed(2)+'°E';$('mag').textContent='M '+r[4].toFixed(1);$('link').href=r[6];
+for(const x of rows.slice(0,limit)){
+const btn=document.createElement('button');btn.setAttribute('aria-pressed',x===r);
+for(const [tag,v] of [['strong','M '+x[4].toFixed(1)],['time',x[0].replace(/(\d+ )([a-z]{3})[a-z]+ (\d{4}) - /i,'$1$2 $3 · ')],['b',x[5]],['span',x[3]+' km deep']]){
+let el=document.createElement(tag);el.textContent=v;btn.append(el)}
+btn.onclick=()=>{selected=x[6];render();$('hero').scrollIntoView({behavior:'smooth'})};$('list').append(btn)}}
+async function update(){
+if(busy)return;busy=true;$('refresh').disabled=true;
+const bar=$('status');bar.parentNode.classList.remove('ok');bar.textContent=last?'Checking PHIVOLCS…':'Saved snapshot · 1 Jan 2027 · Checking PHIVOLCS…';
+for(const path of ['/feed']){
+try{const res=await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)continue;
+data=parse(await res.text());const stamp=Number(res.headers.get('X-Checked'));if(!stamp)throw Error();last=new Date(stamp).toLocaleString('en-PH',{timeZone:'Asia/Manila'});const fresh=Date.now()-stamp<150000;bar.textContent=(fresh?'Checked ':'Delayed · Last checked ')+last+' PHT';if(fresh)bar.parentNode.classList.add('ok');render();busy=false;$('refresh').disabled=false;return}catch{}}
+if(!bar.parentNode.classList.contains('ok'))bar.textContent='Live feed unavailable. '+(last?'Last checked '+last+' PHT.':'Saved snapshot from 1 Jan 2027.')+' Open PHIVOLCS above for updates.';
+busy=false;$('refresh').disabled=false}
+$('refresh').onclick=update;$('more').onclick=()=>{limit+=30;render()};$('search').oninput=$('min').onchange=()=>{selected='';limit=30;render()};render();update();setInterval(update,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)update()})
+</script></html>
